@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>점심 메뉴 룰렛</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<style>
+body {
+  font-family: 'Arial';
+  /* 파스텔톤 3색 조합: 피치, 민트, 크림 */
+  background: linear-gradient(135deg, #FFE0D6 0%, #E6FFF5 50%, #FFF7D6 100%);
+  text-align: center;
+}
+
+.container {
+  width: 400px;
+  margin: 20px auto;
+  position: relative;
+}
+
+#wheel {
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  margin: 20px auto;
+  position: relative;
+  overflow: hidden;
+  border: 5px solid #333;
+}
+
+.slice-text {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  transform-origin: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+  font-size: 18px; /* 기본값 (JS에서 동적 변경) */
+  font-weight: bold;
+}
+
+.pointer {
+  width: 0;
+  height: 0;
+  border-left: 15px solid transparent;
+  border-right: 15px solid transparent;
+  border-top: 30px solid red; /* 아래 방향으로 향하게 변경 */
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+}
+
+button {
+  padding: 8px 12px;
+  margin: 5px;
+  cursor: pointer;
+  background: #ffffff; /* 흰색 배경 */
+  border: 2px solid #000; /* 검정 테두리 */
+  border-radius: 8px;
+  box-shadow: 4px 4px 0px #000; /* 45도 그림자 */
+  transition: all 0.15s ease;
+}
+
+button:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0px 0px 0px #000; /* 눌렸을 때 입체감 */
+}
+
+/* 추천 메뉴 버튼 사이즈 축소 */
+#recommend button {
+  padding: 4px 8px;
+  font-size: 12px;
+  margin: 3px;
+}
+
+input {
+  padding: 6px 8px;
+  background: #ffffff; /* 흰색 배경 */
+  border: 1.5px solid #ccc;
+  border-radius: 6px;
+}
+
+.menu-list span {
+  margin: 3px;
+  display: inline-block;
+  background: #ffffff; /* 흰색 바탕 */
+  padding: 3px 6px; /* 사이즈 축소 */
+  border-radius: 6px;
+  border: 2px solid #FFA500; /* 주황 테두리 */
+  font-size: 12px; /* 글씨 크기 축소 */
+}
+
+.result {
+  font-size: 20px;
+  margin-top: 10px;
+  font-weight: bold;
+}
+
+.modal {
+  display: none;
+  position: fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  background: rgba(0,0,0,0.8);
+  justify-content:center;
+  align-items:center;
+}
+
+.modal-content {
+  position: absolute;
+  z-index: 2;
+  color: white;
+  text-align: center;
+}
+
+#finalMenu {
+  font-size: 30px;
+  margin: 20px 0;
+  font-weight: bold;
+}
+
+canvas {
+  position: absolute;
+  top:0;
+  left:0;
+}
+
+/* 선택된 메뉴 반짝임 효과 */
+.glow {
+  animation: sparkle 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes sparkle {
+  from {
+    text-shadow: 0 0 5px #fff, 0 0 10px #fff;
+  }
+  to {
+    text-shadow: 0 0 10px #fff, 0 0 20px #ffd700;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="pointer"></div>
+  <div id="wheel"></div>
+
+  <button onclick="spin()">돌리기</button>
+
+  <div>
+    <input id="menuInput" placeholder="메뉴 입력">
+    <button onclick="addMenu()">추가</button>
+  </div>
+
+  <div class="menu-list" id="menuList"></div>
+
+  <h3>추천 메뉴</h3>
+  <div id="recommend"></div>
+
+  <div class="result" id="result"></div>
+
+</div>
+
+<div id="resultModal" class="modal">
+  <canvas id="fireworks"></canvas>
+  <div class="modal-content">
+    <h2>🎉 오늘의 메뉴 🎉</h2>
+    <div id="finalMenu"></div>
+    <button onclick="closeModal()">닫기</button>
+  </div>
+</div>
+
+<script>
+let menus = ["김치찌개", "햄버거", "초밥", "파스타", "치킨"];
+let recommendMenus = ["라면", "돈까스", "샐러드", "떡볶이", "피자"];
+let rotation = 0;
+
+const wheel = document.getElementById("wheel");
+
+function drawWheel() {
+  let angle = 360 / menus.length;
+
+  const pastelColors = [
+  "#FFD6E0",
+  "#D6F0FF",
+  "#FFF0D6",
+  "#E6D6FF",
+  "#D6FFD6",
+  "#FFE6CC",
+  "#E0F7FA",
+  "#FDE2E4",
+  "#E2F0CB",
+  "#F1E3FF"
+];
+
+let gradient = menus.map((m, i) => {
+    const color = pastelColors[i % pastelColors.length];
+    return `${color} ${i * angle}deg ${(i + 1) * angle}deg`;
+  }).join(",");
+
+  wheel.style.background = `conic-gradient(${gradient})`;
+
+  wheel.innerHTML = "";
+
+  function getFontSize(count) {
+    if (count <= 4) return 20;
+    if (count <= 6) return 18;
+    if (count <= 8) return 16;
+    return 13;
+  }
+
+  const fontSize = getFontSize(menus.length);
+
+  menus.forEach((menu, i) => {
+    let text = document.createElement("div");
+    text.className = "slice-text";
+
+    let rotate = angle * i + angle / 2;
+
+    let baseTransform = `rotate(${rotate}deg) translateY(-120px) rotate(-${rotate}deg)`;
+    text.style.transform = baseTransform;
+    text.dataset.baseTransform = baseTransform;
+
+    text.style.fontSize = fontSize + "px";
+    text.innerText = menu;
+
+    wheel.appendChild(text);
+  });
+
+  updateMenuList();
+
+  // ⭐ 현재 회전값 기준으로 텍스트 정방향 보정
+  fixTextOrientation();
+}
+
+// 텍스트 정방향 유지 함수 (추가/삭제 시에도 적용)
+function fixTextOrientation() {
+  const currentRotation = gsap.getProperty(wheel, "rotation") || 0;
+  document.querySelectorAll(".slice-text").forEach(el => {
+    el.style.transform = el.dataset.baseTransform + ` rotate(${-currentRotation}deg)`;
+  });
+}
+
+function spin() {
+  if (menus.length < 2) {
+    alert("최소 2개 필요!");
+    return;
+  }
+
+  let randomIndex = Math.floor(Math.random() * menus.length);
+  let anglePerSlice = 360 / menus.length;
+
+  let stopAngle = 360 - (randomIndex * anglePerSlice) - anglePerSlice / 2;
+
+  let extra = 360 * 5;
+
+  // 상단(앞쪽 메뉴)은 왼쪽 회전, 하단(뒤쪽 메뉴)은 오른쪽 회전
+  let direction = randomIndex < menus.length / 2 ? -1 : 1;
+
+  let finalRotation = rotation + direction * (extra + stopAngle);
+
+  gsap.to(wheel, {
+    rotation: finalRotation,
+    duration: 3,
+    ease: "power4.out",
+    onUpdate: () => {
+      const currentRotation = gsap.getProperty(wheel, "rotation");
+      document.querySelectorAll(".slice-text").forEach(el => {
+        el.style.transform = el.dataset.baseTransform + ` rotate(${-currentRotation}deg)`;
+      });
+    },
+    onComplete: () => {
+      highlightSlice(randomIndex);
+      showResult(menus[randomIndex]);
+    }
+  });
+
+  rotation = finalRotation % 360;
+}
+
+function addMenu() {
+  let input = document.getElementById("menuInput");
+  let value = input.value.trim();
+
+  if (!value) return;
+  if (menus.length >= 10) {
+    alert("최대 10개!");
+    return;
+  }
+
+  menus.push(value);
+  input.value = "";
+  drawWheel();
+}
+
+function removeMenu(index) {
+  menus.splice(index, 1);
+  drawWheel();
+}
+
+function updateMenuList() {
+  let list = document.getElementById("menuList");
+  list.innerHTML = "";
+
+  menus.forEach((m, i) => {
+    let span = document.createElement("span");
+    span.innerHTML = `${m} ❌`;
+    span.onclick = () => removeMenu(i);
+    list.appendChild(span);
+  });
+}
+
+function loadRecommend() {
+  let box = document.getElementById("recommend");
+
+  recommendMenus.forEach((menu, idx) => {
+    let btn = document.createElement("button");
+    btn.innerText = menu;
+
+    btn.onclick = () => {
+      if (menus.length >= 10) {
+        alert("최대 10개!");
+        return;
+      }
+
+      // 이미 메뉴에 있으면 추가 방지
+      if (menus.includes(menu)) return;
+
+      menus.push(menu);
+      drawWheel();
+
+      // 추천 메뉴 자동 교체 (중복 방지)
+      const extraPool = ["우동","쌀국수","마라탕","샌드위치","오므라이스","닭갈비","비빔밥","갈비탕","냉면","토스트"];
+
+      let newMenu;
+      do {
+        newMenu = extraPool[Math.floor(Math.random() * extraPool.length)];
+      } while (menus.includes(newMenu) || recommendMenus.includes(newMenu));
+
+      recommendMenus[idx] = newMenu;
+      box.innerHTML = "";
+      loadRecommend();
+    };
+
+    box.appendChild(btn);
+  });
+}
+
+// 선택된 조각 확대 + 반짝임
+function highlightSlice(index) {
+  const slices = document.querySelectorAll(".slice-text");
+  const target = slices[index];
+
+  if (!target) return;
+
+  target.classList.add("glow");
+
+  gsap.to(target, {
+    scale: 1.6,
+    duration: 0.4,
+    yoyo: true,
+    repeat: 1,
+    ease: "power2.out"
+  });
+
+  setTimeout(() => {
+    target.classList.remove("glow");
+  }, 1500);
+}
+
+function showResult(menu) {
+  document.getElementById("resultModal").style.display = "flex";
+  document.getElementById("finalMenu").innerText = menu;
+  startFireworks();
+}
+
+function closeModal() {
+  document.getElementById("resultModal").style.display = "none";
+}
+
+function startFireworks() {
+  const canvas = document.getElementById("fireworks");
+  const ctx = canvas.getContext("2d");
+
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  let particles = [];
+
+  function createFirework() {
+    for (let i = 0; i < 100; i++) {
+      particles.push({
+        x: canvas.width / 2,
+        y: canvas.height / 2,
+        angle: Math.random() * Math.PI * 2,
+        speed: Math.random() * 5 + 2,
+        radius: Math.random() * 2 + 1,
+        alpha: 1
+      });
+    }
+  }
+
+  function animate() {
+    ctx.fillStyle = "rgba(0,0,0,0.2)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    particles.forEach((p, i) => {
+      p.x += Math.cos(p.angle) * p.speed;
+      p.y += Math.sin(p.angle) * p.speed;
+      p.alpha -= 0.01;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${Math.random()*255},${Math.random()*255},${Math.random()*255},${p.alpha})`;
+      ctx.fill();
+
+      if (p.alpha <= 0) particles.splice(i, 1);
+    });
+
+    requestAnimationFrame(animate);
+  }
+
+  createFirework();
+  animate();
+}
+
+drawWheel();
+loadRecommend();
+</script>
+
+</body>
+</html>
