@@ -332,7 +332,11 @@ let gradient = menus.map((m, i) => {
 
     let rotate = angle * i + angle / 2;
 
-    let baseTransform = `rotate(${rotate}deg) translateY(-120px) rotate(-${rotate}deg)`;
+    // ⭐ 화면 크기에 따라 텍스트 위치 조정 (모바일 대응)
+    const radius = wheel.offsetWidth / 2;
+    const textOffset = radius * 0.6; // 안쪽으로 들어오도록 비율 조정
+
+    let baseTransform = `rotate(${rotate}deg) translateY(-${textOffset}px) rotate(-${rotate}deg)`;
     text.style.transform = baseTransform;
     text.dataset.baseTransform = baseTransform;
 
