@@ -2,30 +2,46 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>점심 메뉴 룰렛</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
 <style>
+html, body {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
 body {
   font-family: 'Arial';
   /* 파스텔톤 3색 조합: 피치, 민트, 크림 */
   background: linear-gradient(135deg, #FFE0D6 0%, #E6FFF5 50%, #FFF7D6 100%);
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-attachment: fixed;
   text-align: center;
+  min-height: 100vh;
 }
 
 .container {
-  width: 400px;
+  width: min(92vw, 400px);
   margin: 20px auto;
   position: relative;
+  padding: 12px 10px 24px;
+  box-sizing: border-box;
 }
 
 #wheel {
-  width: 300px;
-  height: 300px;
+  width: min(72vw, 300px);
+  height: min(72vw, 300px);
   border-radius: 50%;
   margin: 20px auto;
   position: relative;
   overflow: hidden;
   border: 5px solid #333;
+  box-sizing: border-box;
 }
 
 .slice-text {
@@ -71,10 +87,19 @@ button:active {
 }
 
 /* 추천 메뉴 버튼 사이즈 축소 */
+#recommend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 8px auto 0;
+}
+
 #recommend button {
   padding: 4px 8px;
   font-size: 12px;
-  margin: 3px;
+  margin: 0;
+  min-width: 64px;
 }
 
 input {
@@ -84,14 +109,26 @@ input {
   border-radius: 6px;
 }
 
+.menu-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px auto 14px;
+}
+
 .menu-list span {
-  margin: 3px;
-  display: inline-block;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: #ffffff; /* 흰색 바탕 */
-  padding: 3px 6px; /* 사이즈 축소 */
-  border-radius: 6px;
+  padding: 4px 8px; /* 사이즈 축소 */
+  border-radius: 8px;
   border: 2px solid #FFA500; /* 주황 테두리 */
   font-size: 12px; /* 글씨 크기 축소 */
+  min-width: 72px;
+  box-sizing: border-box;
 }
 
 .result {
@@ -120,7 +157,7 @@ input {
 }
 
 #finalMenu {
-  font-size: 30px;
+  font-size: clamp(24px, 6vw, 30px);
   margin: 20px 0;
   font-weight: bold;
 }
@@ -140,6 +177,75 @@ canvas {
   from {
     text-shadow: 0 0 5px #fff, 0 0 10px #fff;
   }
+  to {
+    text-shadow: 0 0 10px #fff, 0 0 20px #ffd700;
+  }
+}
+
+@media (max-width: 480px) {
+  .container {
+    width: 94vw;
+    margin: 10px auto;
+    padding: 8px 8px 20px;
+  }
+
+  .pointer {
+    border-left: 12px solid transparent;
+    border-right: 12px solid transparent;
+    border-top: 24px solid red;
+    top: -6px;
+  }
+
+  button {
+    padding: 7px 10px;
+    font-size: 12px;
+    box-shadow: 3px 3px 0px #000;
+  }
+
+  input {
+    width: 40vw;
+    max-width: 180px;
+    font-size: 12px;
+    box-sizing: border-box;
+  }
+
+  .menu-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+    max-width: 260px;
+    margin: 10px auto 14px;
+  }
+
+  .menu-list span {
+    width: 100%;
+    min-width: 0;
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+
+  #recommend {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+    max-width: 220px;
+    margin: 8px auto 0;
+  }
+
+  #recommend button {
+    width: 100%;
+    min-width: 0;
+    font-size: 11px;
+    padding: 5px 6px;
+  }
+
+  h3 {
+    margin: 12px 0 8px;
+    font-size: 18px;
+  }
+}
   to {
     text-shadow: 0 0 10px #fff, 0 0 20px #ffd700;
   }
